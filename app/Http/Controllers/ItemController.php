@@ -3,34 +3,57 @@
 namespace App\Http\Controllers;
 
 use App\Models\Item;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 
 class ItemController extends Controller
 {
-    // TODO: implement the five REST actions per the README contract.
+    // Validation rules shared by store() and update().
+    private const RULES = [
+        'name'  => ['required', 'string', 'max:255'],
+        'price' => ['required', 'numeric', 'min:0'],
+        'stock' => ['sometimes', 'integer', 'min:0'],
+    ];
 
-    public function index()
+    // GET /api/items → 200 {"data": [...]}
+    public function index(): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        return response()->json(['data' => Item::all()], 200);
     }
 
-    public function store(Request $request)
+    // POST /api/items → 201 created, or 422 if validation fails
+    public function store(Request $request): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $validated = $request->validate(self::RULES);   // throws → 422 JSON automatically
+        $item = Item::create($validated);
+
+        return response()->json(['data' => $item], 201);
     }
 
-    public function show(string $id)
+    // GET /api/items/{id} → 200, or 404
+    public function show(string $id): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $item = Item::findOrFail($id);                   // throws → 404 JSON automatically
+
+        return response()->json(['data' => $item], 200);
     }
 
-    public function update(Request $request, string $id)
+    // PUT /api/items/{id} → 200, or 404 / 422
+    public function update(Request $request, string $id): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $item = Item::findOrFail($id);                   // check it exists first (404 before 422)
+        $validated = $request->validate(self::RULES);
+        $item->update($validated);
+
+        return response()->json(['data' => $item], 200);
     }
 
-    public function destroy(string $id)
+    // DELETE /api/items/{id} → 200, or 404
+    public function destroy(string $id): JsonResponse
     {
-        return response()->json(['error' => 'not implemented'], 501);
+        $item = Item::findOrFail($id);
+        $item->delete();
+
+        return response()->json(['message' => 'Item deleted'], 200);
     }
 }
